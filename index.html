@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Presentes de Natal</title>
+<meta name="description" content="Lista partilhada dos presentes de Natal: para quem, o quê, quanto custa e se já está comprado.">
+<meta name="theme-color" content="#1d3a2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Presentes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4eee3; --surface:#fffbf4; --ink:#1d2620; --muted:#6c7066; --line:#e6ddcc; --line-strong:#cfc4ae;
+  --green:#1d3a2a; --green-2:#2d5c41; --accent:#2d5c41; --red:#b3382b; --red-ink:#fff6ef; --gold:#c89d48; --done:#8d9187;
+  --on-green:#f4eee3; --field:#f8f3ea; --shadow:0 10px 30px rgba(29,38,32,.18);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101612; --surface:#18211b; --ink:#ebe5d9; --muted:#9ba194; --line:#27332b; --line-strong:#3a4a3f;
+    --green:#15291d; --green-2:#3f7a57; --accent:#86bb99; --red:#d4574a; --red-ink:#fff6ef; --gold:#d9b267; --done:#737a70;
+    --on-green:#efe8db; --field:#121a15; --shadow:0 10px 30px rgba(0,0,0,.45);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101612; --surface:#18211b; --ink:#ebe5d9; --muted:#9ba194; --line:#27332b; --line-strong:#3a4a3f;
+  --green:#15291d; --green-2:#3f7a57; --accent:#86bb99; --red:#d4574a; --red-ink:#fff6ef; --gold:#d9b267; --done:#737a70;
+  --on-green:#efe8db; --field:#121a15; --shadow:0 10px 30px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  background:var(--bg);color:var(--ink);min-height:100vh;
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;
+}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
+[hidden]{display:none!important}
+.serif{font-family:ui-serif,"New York","Iowan Old Style",Georgia,"Times New Roman",serif}
+.num{font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--green);z-index:40}
+
+/* header */
+.top{background:var(--green);color:var(--on-green);padding:calc(env(safe-area-inset-top) + 16px) 18px 18px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold),transparent 70%)}
+.top .row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600}
+h1{font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+.icon-btn{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.icon-btn svg{width:22px;height:22px}
+.total{margin-top:16px}
+.total .k,.split .k{font-size:13px;opacity:.75}
+.total .v{font-size:36px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.split .v{font-size:19px;font-weight:600}
+.bar{height:6px;background:rgba(255,255,255,.14);border-radius:3px;margin-top:16px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:3px;transition:width .35s ease}
+.barlbl{font-size:13px;opacity:.8;margin-top:7px}
+.alert{margin-top:14px;display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(214,172,90,.7);background:rgba(214,172,90,.16);color:var(--on-green);border-radius:999px;padding:8px 14px 8px 12px;font-size:15px;font-weight:600}
+.alert .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);flex:none}
+.alert .chev{opacity:.7;font-weight:400}
+.alert.ok{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.06);font-weight:500}
+.alert.ok .dot{background:#86bb99}
+
+/* filters */
+.filters{position:sticky;top:env(safe-area-inset-top);z-index:30;background:var(--bg);padding:12px 16px 8px}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1 1 auto;border:0;background:transparent;border-radius:9px;padding:6px 5px 5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;line-height:1.2;min-width:0}
+.seg .fl{font-size:13px;font-weight:600;letter-spacing:-.015em;white-space:nowrap}
+.seg .c{font-size:12px;font-variant-numeric:tabular-nums;margin-top:1px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button.warn .c{color:var(--red);font-weight:700}
+
+/* list */
+main{padding:0 0 calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 20px 8px}
+.sec b{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.sec span{font-size:13px;color:var(--muted)}
+.person{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:0 16px 12px;overflow:hidden}
+.ph{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px}
+.pname{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:2px 0}
+.pn{display:block;font-size:21px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pm{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.padd{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-strong);background:transparent;color:var(--accent);display:grid;place-items:center}
+.padd svg{width:18px;height:18px}
+.gift{display:flex;align-items:stretch;border-top:1px solid var(--line);min-height:54px}
+.chk{flex:none;width:58px;border:0;background:transparent;display:grid;place-items:center}
+.chk span{width:28px;height:28px;border-radius:50%;border:2px solid var(--line-strong);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.chk svg{width:16px;height:16px;opacity:0;color:#fff}
+.gift.bought .chk span{background:var(--green-2);border-color:var(--green-2)}
+.gift.bought .chk svg{opacity:1}
+.gbody{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;padding:10px 16px 10px 0}
+.gt{flex:1;min-width:0;font-size:16px;overflow-wrap:anywhere}
+.gp{flex:none;font-size:16px;font-weight:500}
+.gp.none{color:var(--muted);font-weight:400;font-size:14px}
+.gift.bought .gt{color:var(--done);text-decoration:line-through;text-decoration-color:var(--line-strong)}
+.gift.bought .gp{color:var(--done)}
+.nogift{display:flex;align-items:center;gap:0;width:100%;border:0;border-top:1px solid var(--line);background:transparent;text-align:left;min-height:52px;color:var(--red)}
+.nogift .ic{flex:none;width:58px;display:grid;place-items:center}
+.nogift .ic span{width:28px;height:28px;border-radius:50%;border:2px dashed currentColor;display:grid;place-items:center;opacity:.8}
+.nogift .ic svg{width:14px;height:14px}
+.nogift .tx{font-size:15px;font-weight:500;padding-right:16px}
+.empty{margin:28px 24px;text-align:center;color:var(--muted)}
+.empty .big{font-size:22px;color:var(--ink);margin-bottom:6px}
+
+.fab{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:35;width:62px;height:62px;border-radius:50%;border:0;background:var(--red);color:var(--red-ink);box-shadow:var(--shadow);display:grid;place-items:center}
+.fab svg{width:28px;height:28px}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(8,12,10,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-width:560px;margin:0 auto;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:var(--shadow);padding:8px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;transform:translateY(110%);transition:transform .26s ease;visibility:hidden}
+.sheet.on{transform:none;visibility:visible}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:0 auto 12px}
+.sheet h2{font-size:24px;font-weight:600;margin-bottom:14px}
+.field{display:block;margin-bottom:14px}
+.field .l{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:500}
+.field .h{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.field input{width:100%;height:50px;border:1px solid var(--line-strong);border-radius:12px;background:var(--field);color:var(--ink);padding:0 14px;font-size:17px;font-family:inherit;outline:none}
+.field input:focus{border-color:var(--green-2);box-shadow:0 0 0 3px rgba(45,92,65,.22)}
+.price{position:relative;display:block}
+.price input{padding-right:40px}
+.price .eur{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.err{color:var(--red);font-size:13px;margin-top:6px;display:none}
+.err.on{display:block}
+.pick{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:3px;gap:3px}
+.pick button{border:0;background:transparent;border-radius:9px;height:42px;font-size:15px;font-weight:600;color:var(--muted)}
+.pick button[aria-checked="true"]{background:var(--green-2);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.field input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:12px;background:var(--field);margin-bottom:18px;cursor:pointer;position:relative}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .t{width:52px;height:32px;border-radius:16px;background:var(--line-strong);position:relative;transition:background .15s;flex:none}
+.switch .t::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.switch input:checked + .t{background:var(--green-2)}
+.switch input:checked + .t::after{transform:translateX(20px)}
+.switch input:focus-visible + .t{outline:2px solid var(--green-2);outline-offset:2px}
+.btns{display:flex;gap:10px}
+.btn{flex:1;height:50px;border-radius:12px;border:1px solid var(--line-strong);background:transparent;font-size:16px;font-weight:600}
+.btn.primary{background:var(--green-2);border-color:var(--green-2);color:#fff}
+.btn.danger{border-color:transparent;color:var(--red);font-weight:500}
+.btn.danger.arm{background:var(--red);color:#fff}
+.btn.block{display:block;width:100%;margin-bottom:10px}
+.note{font-size:14px;color:var(--muted);margin-bottom:16px}
+.confirm{border:1px solid var(--line-strong);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--field);display:none}
+.confirm.on{display:block}
+.confirm p{margin-bottom:10px;font-size:15px}
+.sep{height:1px;background:var(--line);margin:8px 0 14px}
+.toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:379px){ .seg .fl{font-size:12px} .seg button{padding-left:3px;padding-right:3px} .filters{padding-left:12px;padding-right:12px} }
+@media (min-width:700px){ .top{padding-left:max(18px,calc(50% - 302px));padding-right:max(18px,calc(50% - 302px))} .filters{padding-left:max(16px,calc(50% - 304px));padding-right:max(16px,calc(50% - 304px))} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+
+/* sign in */
+.auth{min-height:100vh;min-height:100dvh;background:var(--green);color:var(--on-green);padding:calc(env(safe-area-inset-top) + 30px) 18px calc(env(safe-area-inset-bottom) + 30px);display:flex;justify-content:center;align-items:flex-start}
+.auth-in{width:100%;max-width:440px}
+.auth h1{font-size:46px;line-height:1.05;margin-top:4px}
+.lead{margin-top:10px;opacity:.85;font-size:16px;max-width:34ch}
+.auth-card{margin-top:26px;background:var(--surface);color:var(--ink);border-radius:20px;padding:20px 18px 10px;box-shadow:var(--shadow)}
+.auth-card h2{font-size:24px;font-weight:600;margin-bottom:14px}
+.auth-links{display:flex;flex-direction:column;align-items:flex-start;margin-top:4px}
+.link{border:0;background:transparent;color:var(--accent);font-size:15px;font-weight:600;padding:11px 0;text-align:left}
+.info{font-size:14px;line-height:1.45;color:var(--ink);background:var(--field);border:1px solid var(--line-strong);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+#aErr{margin:-4px 0 12px;font-size:14px}
+.who{font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}
+.offline{margin-top:8px;font-size:13px;color:var(--muted);text-align:center}
+.by{display:block;font-size:12px;color:var(--muted);margin-top:2px;text-decoration:none}
+.btn:disabled{opacity:.55}
+.sheet .h{font-size:13px;color:var(--muted);margin:-6px 0 14px}
+.field .h{margin:6px 0 0}
+</style>
+</head>
+<body>
+<!-- sign in -->
+<section class="auth" id="auth" hidden>
+  <div class="auth-in">
+    <div class="eyebrow" id="aYear">Natal</div>
+    <h1 class="serif">Presentes</h1>
+    <p class="lead" id="aLead">A lista dos presentes de Natal, partilhada entre os dois.</p>
+    <form class="auth-card" id="authForm" novalidate>
+      <h2 class="serif" id="aTitle">Entrar</h2>
+      <label class="field" id="aEmailF"><span class="l">Email</span>
+        <input id="aEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+      </label>
+      <label class="field" id="aPassF"><span class="l" id="aPassL">Palavra-passe</span>
+        <input id="aPass" type="password" autocomplete="current-password" enterkeyhint="go">
+      </label>
+      <p class="err on" id="aErr" hidden></p>
+      <p class="info" id="aInfo" hidden></p>
+      <button class="btn primary block" id="aGo" type="submit">Entrar</button>
+      <div class="auth-links">
+        <button type="button" class="link" id="aMode">Primeira vez? Criar conta</button>
+        <button type="button" class="link" id="aForgot">Esqueci-me da palavra-passe</button>
+        <button type="button" class="link" id="aOut" hidden>Sair desta conta</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<div id="app" hidden>
+<header class="top">
+  <div class="row">
+    <div>
+      <div class="eyebrow" id="year">Natal</div>
+      <h1 class="serif">Presentes</h1>
+    </div>
+    <button class="icon-btn" id="openSettings" aria-label="Definições e conta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+  <div class="total">
+    <div class="k">Total dos presentes</div>
+    <div class="v num" id="sTotal">0,00 €</div>
+  </div>
+  <div class="split">
+    <div><div class="k">Já comprado</div><div class="v num" id="sBought">0,00 €</div></div>
+    <div><div class="k">Falta comprar</div><div class="v num" id="sLeft">0,00 €</div></div>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="sBar"></i></div>
+  <div class="barlbl" id="sCount">Ainda sem presentes</div>
+  <button class="alert" id="noGift" hidden><span class="dot"></span><span id="noGiftTxt"></span><span class="chev" aria-hidden="true">›</span></button>
+</header>
+
+<nav class="filters" aria-label="Filtrar">
+  <div class="seg" role="group">
+    <button data-f="all" aria-pressed="true"><span class="fl">Todos</span><span class="c" id="cAll">0</span></button>
+    <button data-f="todo" aria-pressed="false"><span class="fl">Por comprar</span><span class="c" id="cTodo">0</span></button>
+    <button data-f="done" aria-pressed="false"><span class="fl">Comprados</span><span class="c" id="cDone">0</span></button>
+    <button data-f="none" aria-pressed="false" id="fNone"><span class="fl">Sem presente</span><span class="c" id="cNone">0</span></button>
+  </div>
+  <div class="offline" id="offline" hidden>Sem rede. Estás a ver a última lista guardada.</div>
+</nav>
+
+<main id="list" aria-live="polite"></main>
+
+<button class="fab" id="addBtn" aria-label="Adicionar pessoa ou presente">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- add / edit gift -->
+<form class="sheet" id="giftSheet" role="dialog" aria-modal="true" aria-labelledby="giftTitle" novalidate autocomplete="off">
+  <div class="grab"></div>
+  <h2 class="serif" id="giftTitle">Novo presente</h2>
+  <label class="field"><span class="l">Para quem</span>
+    <input id="fPerson" list="people" enterkeyhint="next" autocapitalize="words" maxlength="80" placeholder="Nome da pessoa">
+    <span class="err" id="ePerson">Escreve para quem é o presente.</span>
+  </label>
+  <datalist id="people"></datalist>
+  <div class="field"><span class="l">Grupo</span>
+    <div class="pick" id="fGroup" role="radiogroup" aria-label="Grupo">
+      <button type="button" role="radio" data-v="1" aria-checked="true">Família</button>
+      <button type="button" role="radio" data-v="0" aria-checked="false">Não família</button>
+    </div>
+  </div>
+  <label class="field"><span class="l">Presente</span>
+    <input id="fGift" enterkeyhint="next" autocapitalize="sentences" maxlength="140" placeholder="O que vais dar">
+    <span class="h" id="hGift">Deixa em branco para registares só a pessoa, ainda sem presente.</span>
+    <span class="err" id="eGift">Escreve qual é o presente.</span>
+  </label>
+  <label class="field" id="priceField"><span class="l">Preço</span>
+    <span class="price"><input id="fPrice" inputmode="decimal" enterkeyhint="done" maxlength="12" placeholder="0,00"><span class="eur">€</span></span>
+    <span class="err" id="ePrice">Preço inválido. Usa, por exemplo, 25 ou 25,50.</span>
+  </label>
+  <label class="switch" id="boughtField"><span>Já está comprado</span><input type="checkbox" id="fBought"><span class="t" aria-hidden="true"></span></label>
+  <p class="h" id="byLine" hidden></p>
+  <div class="btns">
+    <button type="button" class="btn" id="cancelGift">Cancelar</button>
+    <button type="submit" class="btn primary" id="saveGift">Guardar</button>
+  </div>
+  <button type="button" class="btn danger block" id="delGift" style="margin-top:10px">Eliminar presente</button>
+</form>
+
+<!-- edit person -->
+<form class="sheet" id="personSheet" role="dialog" aria-modal="true" aria-labelledby="personTitle" novalidate autocomplete="off">
+  <div class="grab"></div>
+  <h2 class="serif" id="personTitle">Pessoa</h2>
+  <label class="field"><span class="l">Nome</span>
+    <input id="pName" enterkeyhint="next" autocapitalize="words" maxlength="80">
+    <span class="err" id="eName">Escreve o nome.</span>
+  </label>
+  <div class="field"><span class="l">Grupo</span>
+    <div class="pick" id="pGroup" role="radiogroup" aria-label="Grupo">
+      <button type="button" role="radio" data-v="1" aria-checked="true">Família</button>
+      <button type="button" role="radio" data-v="0" aria-checked="false">Não família</button>
+    </div>
+  </div>
+  <label class="field"><span class="l">Email na app (opcional)</span>
+    <input id="pEmail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="200" placeholder="Só se esta pessoa usar a app">
+    <span class="h">Com o email preenchido, esta pessoa deixa de ver na app os presentes que lhe vão dar.</span>
+    <span class="err" id="eEmail">Email inválido.</span>
+  </label>
+  <div class="btns" style="margin-top:4px">
+    <button type="button" class="btn" id="cancelPerson">Cancelar</button>
+    <button type="submit" class="btn primary" id="savePerson">Guardar</button>
+  </div>
+  <button type="button" class="btn danger block" id="delPerson" style="margin-top:10px">Eliminar pessoa</button>
+</form>
+
+<!-- settings -->
+<div class="sheet" id="setSheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="grab"></div>
+  <h2 class="serif" id="setTitle">Definições</h2>
+  <p class="who" id="who"></p>
+  <p class="note">A lista é partilhada e atualiza-se sozinha nos telemóveis de quem tem acesso. Os presentes que te vão dar ficam escondidos para ti.</p>
+  <button class="btn block" id="expBtn">Exportar cópia da lista</button>
+  <button class="btn block" id="impBtn">Importar uma lista</button>
+  <input type="file" id="impFile" accept="application/json,.json" hidden>
+  <div class="confirm" id="impConfirm">
+    <p id="impMsg"></p>
+    <div class="btns"><button class="btn" id="impNo">Cancelar</button><button class="btn primary" id="impYes">Juntar</button></div>
+  </div>
+  <div class="sep"></div>
+  <button class="btn danger block" id="outBtn">Terminar sessão</button>
+  <button class="btn block" id="closeSet">Fechar</button>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="supabase.js"></script>
+<script>
+/* Ligação à base de dados (a chave pública pode estar no código; as regras de acesso estão na base de dados). */
+var CFG={url:'__SUPABASE_URL__',key:'__SUPABASE_KEY__'};
+</script>
+<script src="app.js"></script>
+</body>
+</html>
