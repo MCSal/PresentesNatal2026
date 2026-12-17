@@ -455,7 +455,7 @@ function enter(user){
   $('auth').hidden=true; $('app').hidden=false; render();
   return run(sb.from('members').select('email,name')).then(function(rows){
     var mine=(rows||[]).find(function(m){return low(m.email)===low(user.email)});
-    if(!mine){ showAuth('denied','O email '+user.email+' ainda não tem acesso a esta lista. Pede ao Manuel para o juntar.'); return; }
+    if(!mine){ showAuth('denied','O email '+user.email+' ainda não tem acesso a esta lista. Pede a quem gere a lista para o juntar.'); return; }
     myName=mine.name||''; 
     return fetchAll().then(subscribe);
   }).catch(function(e){
