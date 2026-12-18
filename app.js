@@ -3,8 +3,9 @@
 var $=function(id){return document.getElementById(id)};
 var sb=null, me=null, myName='', S={people:[],items:[]};
 var filter='all', lastCat=null;
-var CATS=['Love','Filhos','Pais e Irmãos','Sobrinhos+','Sobrinhos Netos','Tios','Casas do Sal','Amigos'];
-function catOf(p){ return CATS.indexOf(p.category)>-1? p.category : null; }
+var CATS=['Love','Filhos','Pais e Irmãos','Pais+ e Irmãos+','Sobrinhos','Sobrinhos+','Sobrinhos netos','Tios','Amigos','Casas do Sal'];
+function canonCat(c){ if(!c) return null; var k=String(c).trim().toLowerCase(); for(var i=0;i<CATS.length;i++){ if(CATS[i].toLowerCase()===k) return CATS[i]; } return null; }
+function catOf(p){ return canonCat(p.category); }
 function famOf(cat){ return !(cat==='Amigos'||cat==='Casas do Sal'); }
 var editingId=null, editingPid=null, pendingImport=null, openSheet=null;
 var authMode='in', recovering=false, chan=null, loadedOnce=false;
@@ -401,7 +402,7 @@ function parseImport(d){
   if(!d||typeof d!=='object') return null;
   var src=Array.isArray(d.people)? d.people : [], items=Array.isArray(d.items)? d.items : (Array.isArray(d)? d : []);
   var byId={}, out=[], byKey={};
-  function getP(name,cat){ name=tidy(name).slice(0,80); if(!name) return null; var k=key(name); if(!byKey[k]){ byKey[k]={name:name,category:CATS.indexOf(cat)>-1? cat : null,gifts:[]}; out.push(byKey[k]); } return byKey[k]; }
+  function getP(name,cat){ name=tidy(name).slice(0,80); if(!name) return null; var k=key(name); if(!byKey[k]){ byKey[k]={name:name,category:canonCat(cat),gifts:[]}; out.push(byKey[k]); } return byKey[k]; }
   src.forEach(function(p){ if(p&&typeof p==='object'){ var x=getP(p.name,p.category); if(x&&p.id!=null) byId[String(p.id)]=x; } });
   items.forEach(function(i){
     if(!i||typeof i!=='object') return;
@@ -552,7 +553,7 @@ window.addEventListener('offline',function(){ setOffline(true); });
 
 /* ---------- start ---------- */
 filter=['all','todo','done','none'].indexOf(getPref('filter'))>-1? getPref('filter') : 'all';
-lastCat=CATS.indexOf(getPref('cat'))>-1? getPref('cat') : null;
+lastCat=canonCat(getPref('cat'));
 function boot(){
   if(!window.CFG||CFG.url.indexOf('__')===0||!window.supabase){ showAuth('setup'); return; }
   sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'presentes-auth'}});
