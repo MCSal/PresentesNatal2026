@@ -3,7 +3,7 @@
 var $=function(id){return document.getElementById(id)};
 var sb=null, me=null, myName='', S={people:[],items:[]};
 var filter='all', lastCat=null;
-var CATS=['Love','Filhos','Casas do Sal','Amigos','Sobrinhos+','Sobrinhos Netos','Pais e Irmãos'];
+var CATS=['Love','Filhos','Pais e Irmãos','Sobrinhos+','Sobrinhos Netos','Tios','Casas do Sal','Amigos'];
 function catOf(p){ return CATS.indexOf(p.category)>-1? p.category : null; }
 function famOf(cat){ return !(cat==='Amigos'||cat==='Casas do Sal'); }
 var editingId=null, editingPid=null, pendingImport=null, openSheet=null;
