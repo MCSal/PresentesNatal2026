@@ -1,6 +1,6 @@
 /* Presentes — abre sem internet com a última versão guardada; vai buscar a nova quando há rede. */
-var CACHE='presentes-v8';
-var ASSETS=['./','./index.html','./app.js?v=8','./supabase.js?v=2.120.0','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
+var CACHE='presentes-v9';
+var ASSETS=['./','./index.html','./app.js?v=9','./supabase.js?v=2.120.0','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(ASSETS)}).then(function(){return self.skipWaiting()}));
 });
