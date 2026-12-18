@@ -172,6 +172,13 @@ main{padding:0 0 calc(110px + env(safe-area-inset-bottom));max-width:640px;margi
 .who{font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}
 .offline{margin-top:8px;font-size:13px;color:var(--muted);text-align:center}
 .tools{display:flex;gap:8px;flex:none}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats button{border:1px solid var(--line-strong);background:var(--field);color:var(--ink);border-radius:999px;padding:0 14px;min-height:42px;font-size:15px;font-weight:600}
+.cats button[aria-checked="true"]{background:var(--green-2);border-color:var(--green-2);color:#fff}
+.quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px 16px}
+.quick button{border:1px solid var(--line-strong);background:transparent;color:var(--accent);border-radius:999px;padding:0 11px;min-height:36px;font-size:13px;font-weight:600}
+.quick button:disabled{opacity:.5}
+.sechint{margin:-2px 20px 10px;font-size:13px;color:var(--muted)}
 .orderbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--gold);border-radius:14px;padding:10px 10px 10px 14px}
 .orderbar span{flex:1;min-width:0;font-size:14px}
 .orderbar .btn{flex:none;height:42px;padding:0 16px}
@@ -277,11 +284,9 @@ body.ordering .seg,body.ordering .fab,body.ordering #noGift{display:none!importa
     <span class="err" id="ePerson">Escreve para quem é o presente.</span>
   </label>
   <datalist id="people"></datalist>
-  <div class="field"><span class="l">Grupo</span>
-    <div class="pick" id="fGroup" role="radiogroup" aria-label="Grupo">
-      <button type="button" role="radio" data-v="1" aria-checked="true">Família</button>
-      <button type="button" role="radio" data-v="0" aria-checked="false">Não família</button>
-    </div>
+  <div class="field"><span class="l">Categoria</span>
+    <div class="cats" id="fGroup" role="radiogroup" aria-label="Categoria"></div>
+    <span class="err" id="eCat">Escolhe a categoria desta pessoa.</span>
   </div>
   <label class="field"><span class="l">Presente</span>
     <input id="fGift" enterkeyhint="next" autocapitalize="sentences" maxlength="140" placeholder="O que vais dar">
@@ -309,11 +314,9 @@ body.ordering .seg,body.ordering .fab,body.ordering #noGift{display:none!importa
     <input id="pName" enterkeyhint="next" autocapitalize="words" maxlength="80">
     <span class="err" id="eName">Escreve o nome.</span>
   </label>
-  <div class="field"><span class="l">Grupo</span>
-    <div class="pick" id="pGroup" role="radiogroup" aria-label="Grupo">
-      <button type="button" role="radio" data-v="1" aria-checked="true">Família</button>
-      <button type="button" role="radio" data-v="0" aria-checked="false">Não família</button>
-    </div>
+  <div class="field"><span class="l">Categoria</span>
+    <div class="cats" id="pGroup" role="radiogroup" aria-label="Categoria"></div>
+    <span class="err" id="ePCat">Escolhe a categoria.</span>
   </div>
   <label class="field"><span class="l">Email na app (opcional)</span>
     <input id="pEmail" type="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="200" placeholder="Só se esta pessoa usar a app">

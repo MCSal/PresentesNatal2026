@@ -2,7 +2,10 @@
 'use strict';
 var $=function(id){return document.getElementById(id)};
 var sb=null, me=null, myName='', S={people:[],items:[]};
-var filter='all', lastFam=true;
+var filter='all', lastCat=null;
+var CATS=['Love','Filhos','Casas do Sal','Amigos','Sobrinhos+','Sobrinhos Netos','Pais e Irmãos'];
+function catOf(p){ return CATS.indexOf(p.category)>-1? p.category : null; }
+function famOf(cat){ return !(cat==='Amigos'||cat==='Casas do Sal'); }
 var editingId=null, editingPid=null, pendingImport=null, openSheet=null;
 var authMode='in', recovering=false, chan=null, loadedOnce=false;
 var ordering=false, order=[], orderTimer=null, orderDirty=false;
@@ -48,7 +51,7 @@ function yearLabel(){var d=new Date(); return 'Natal '+(d.getMonth()<2? d.getFul
 function validEmail(s){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)}
 
 /* ---------- data ---------- */
-function mapP(r){return {id:r.id,name:r.name,family:r.family!==false,email:r.email||''}}
+function mapP(r){return {id:r.id,name:r.name,family:r.family!==false,category:r.category||null,email:r.email||''}}
 function mapG(r){return {id:r.id,pid:r.person_id,gift:r.gift,price:r.price===null||r.price===undefined?null:Number(r.price),bought:!!r.bought,mine:!!(me&&r.created_by===me.id),by:r.added_by||'',created:r.created_at}}
 function run(q){return Promise.resolve(q).then(function(r){ if(r&&r.error) throw r.error; return r? r.data : null; })}
 /* a fetch that started before a change finished is thrown away and repeated */
@@ -60,7 +63,7 @@ function loadCache(){try{var c=JSON.parse(localStorage.getItem(cacheKey())||'nul
 function fetchAll(){
   var g=gen;
   return Promise.all([
-    run(sb.from('people').select('id,name,family,email,created_at').order('created_at')),
+    run(sb.from('people').select('id,name,family,category,email,created_at').order('created_at')),
     run(sb.from('gifts').select('id,person_id,gift,price,bought,added_by,created_by,created_at').order('created_at'))
   ]).then(function(r){
     if(g!==gen){ refetchSoon(); return; }
@@ -117,8 +120,9 @@ function render(){
   document.body.classList.toggle('ordering',ordering); $('orderBar').hidden=!ordering;
 
   var html='';
-  [{fam:true,label:'Família'},{fam:false,label:'Não família'}].forEach(function(sec){
-    var list=ppl.filter(function(p){return p.family===sec.fam}).sort(byOrder);
+  [null].concat(CATS).forEach(function(cat){
+    var sec={label:cat||'Sem categoria'};
+    var list=ppl.filter(function(p){return catOf(p)===cat}).sort(byOrder);
     var cards='', nShown=0;
     list.forEach(function(p){
       var g=giftsOf(p.id), shown;
@@ -129,6 +133,7 @@ function render(){
       else shown=g;
       cards+=card(p,g,shown); nShown++;
     });
+    if(cards&&cat===null&&!ordering) cards='<p class="sechint">Toca numa categoria para arrumar cada pessoa.</p>'+cards;
     if(cards){
       var secGifts=[]; list.forEach(function(p){secGifts=secGifts.concat(giftsOf(p.id))});
       var meta=(filter==='none'&&!ordering)? plural(nShown,'pessoa','pessoas')+' sem presente' : plural(list.length,'pessoa','pessoas')+' · '+money(sum(secGifts));
@@ -158,6 +163,9 @@ function card(p,g,shown){
   var meta=g.length? plural(g.length,'presente','presentes')+' · '+gb+' comprado'+(gb===1?'':'s')+' · '+money(sum(g)) : 'Ainda sem presente';
   var h='<section class="person"><div class="ph"><button class="pname" data-person="'+esc(p.id)+'" aria-label="Editar '+esc(p.name)+'"><span class="pn serif">'+esc(p.name)+'</span><span class="pm num">'+meta+'</span></button>'
        +'<button class="padd" data-add="'+esc(p.id)+'" aria-label="Adicionar presente para '+esc(p.name)+'">'+PLUS+'</button></div>';
+  if(!catOf(p)){
+    h+='<div class="quick" role="group" aria-label="Categoria de '+esc(p.name)+'">'+CATS.map(function(c){return '<button data-cat="'+esc(c)+'" data-pid="'+esc(p.id)+'">'+esc(c)+'</button>'}).join('')+'</div>';
+  }
   if(!g.length){
     h+='<button class="nogift" data-add="'+esc(p.id)+'"><span class="ic"><span>'+PLUS+'</span></span><span class="tx">Escolher presente</span></button>';
   }
@@ -182,22 +190,23 @@ function hide(){
 }
 $('scrim').addEventListener('click',hide);
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') hide(); });
-function setPick(el,fam){ el.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-checked',String((b.dataset.v==='1')===fam)) }) }
-function getPick(el){ var b=el.querySelector('[aria-checked="true"]'); return !b||b.dataset.v==='1'; }
-['fGroup','pGroup'].forEach(function(id){ $(id).addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) setPick($(id),b.dataset.v==='1'); }); });
+function buildPick(el){ el.innerHTML=CATS.map(function(c){return '<button type="button" role="radio" aria-checked="false" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join(''); }
+function setPick(el,cat){ el.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-checked',String(b.dataset.v===cat)) }) }
+function getPick(el){ var b=el.querySelector('[aria-checked="true"]'); return b? b.dataset.v : null; }
+['fGroup','pGroup'].forEach(function(id){ buildPick($(id)); $(id).addEventListener('click',function(e){ var b=e.target.closest('button'); if(b){ setPick($(id),b.dataset.v); $(id==='fGroup'?'eCat':'ePCat').classList.remove('on'); } }); });
 function arm(btn,label){ btn.dataset.label=btn.dataset.label||btn.textContent; btn.classList.add('arm'); btn.textContent=label; clearTimeout(btn._t); btn._t=setTimeout(function(){disarm(btn)},4000); }
 function disarm(btn){ clearTimeout(btn._t); btn.classList.remove('arm'); if(btn.dataset.label) btn.textContent=btn.dataset.label; }
 function clearErr(ids){ ids.forEach(function(id){$(id).classList.remove('on')}) }
 
 /* gift sheet */
 function openGift(id,pid){
-  clearErr(['ePerson','eGift','ePrice']); disarm($('delGift'));
+  clearErr(['ePerson','eGift','ePrice','eCat']); disarm($('delGift'));
   var item=id? S.items.find(function(i){return i.id===id}) : null;
   var p=item? person(item.pid) : (pid? person(pid) : null);
   editingId=item? item.id : null;
   $('giftTitle').textContent=item? 'Editar presente' : (p? 'Presente para '+p.name : 'Nova pessoa ou presente');
   $('fPerson').value=p? p.name : '';
-  setPick($('fGroup'),p? p.family : lastFam);
+  setPick($('fGroup'),p? catOf(p) : lastCat);
   $('fGift').value=item? item.gift : '';
   $('fPrice').value=item? priceInput(item.price) : '';
   $('fBought').checked=item? item.bought : false;
@@ -213,15 +222,15 @@ function syncGiftForm(){
   $('hGift').hidden=!!editingId || !!p;
   $('saveGift').textContent=onlyPerson && !p && tidy($('fPerson').value)? 'Guardar pessoa' : 'Guardar';
 }
-$('fPerson').addEventListener('input',function(){ var p=personByName(this.value); if(p) setPick($('fGroup'),p.family); syncGiftForm(); });
+$('fPerson').addEventListener('input',function(){ var p=personByName(this.value); if(p) setPick($('fGroup'),catOf(p)); syncGiftForm(); });
 $('fGift').addEventListener('input',syncGiftForm);
 $('fPerson').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('fGift').focus(); } });
 $('fGift').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('fPrice').focus(); } });
 $('addBtn').addEventListener('click',function(){ openGift(null,null); });
 $('cancelGift').addEventListener('click',hide);
 $('giftSheet').addEventListener('submit',function(e){
-  e.preventDefault(); clearErr(['ePerson','eGift','ePrice']);
-  var name=tidy($('fPerson').value), gift=tidy($('fGift').value), price=parsePrice($('fPrice').value), fam=getPick($('fGroup')), bought=$('fBought').checked;
+  e.preventDefault(); clearErr(['ePerson','eGift','ePrice','eCat']);
+  var name=tidy($('fPerson').value), gift=tidy($('fGift').value), price=parsePrice($('fPrice').value), cat=getPick($('fGroup')), bought=$('fBought').checked;
   var existing=personByName(name), ok=true;
   if(!name){ $('ePerson').classList.add('on'); ok=false; }
   if(!gift && (editingId || existing)){
@@ -229,13 +238,14 @@ $('giftSheet').addEventListener('submit',function(e){
     $('eGift').classList.add('on'); ok=false;
   }
   if(gift && typeof price==='number' && isNaN(price)){ $('ePrice').classList.add('on'); ok=false; }
+  if(name && !cat && !existing){ $('eCat').classList.add('on'); ok=false; }
   if(!ok) return;
   if(!gift) price=null;
   var btn=$('saveGift'), eid=editingId; busy(btn,true);
-  lastFam=fam; pref('fam',fam?'1':'0');
+  if(cat){ lastCat=cat; pref('cat',cat); }
   var p=existing;
-  var step=p? (p.family!==fam? mut(sb.from('people').update({family:fam}).eq('id',p.id)).then(function(){p.family=fam;return p}) : Promise.resolve(p))
-            : mut(sb.from('people').insert({name:name,family:fam}).select('id,name,family,email').single()).then(function(r){var np=mapP(r); S.people.push(np); return np});
+  var step=p? ((cat&&catOf(p)!==cat)? mut(sb.from('people').update({category:cat,family:famOf(cat)}).eq('id',p.id)).then(function(){p.category=cat;p.family=famOf(cat);return p}) : Promise.resolve(p))
+            : mut(sb.from('people').insert({name:name,category:cat,family:famOf(cat)}).select('id,name,family,category,email').single()).then(function(r){var np=mapP(r); S.people.push(np); return np});
   step.then(function(p){
     if(eid){
       return mut(sb.from('gifts').update({person_id:p.id,gift:gift,price:price,bought:bought}).eq('id',eid)).then(function(){
@@ -264,26 +274,27 @@ $('delGift').addEventListener('click',function(){
 /* person sheet */
 function openPerson(pid){
   var p=person(pid); if(!p) return;
-  clearErr(['eName','eEmail']); disarm($('delPerson'));
+  clearErr(['eName','eEmail','ePCat']); disarm($('delPerson'));
   editingPid=p.id;
   $('personTitle').textContent=p.name;
   $('pName').value=p.name;
   $('pEmail').value=p.email||'';
-  setPick($('pGroup'),p.family);
+  setPick($('pGroup'),catOf(p));
   show($('personSheet'));
 }
 $('cancelPerson').addEventListener('click',hide);
 $('personSheet').addEventListener('submit',function(e){
-  e.preventDefault(); clearErr(['eName','eEmail']);
+  e.preventDefault(); clearErr(['eName','eEmail','ePCat']);
   var p=person(editingPid); if(!p){ hide(); return; }
-  var name=tidy($('pName').value), email=low($('pEmail').value), fam=getPick($('pGroup'));
+  var name=tidy($('pName').value), email=low($('pEmail').value), cat=getPick($('pGroup'));
   if(!name){ $('eName').textContent='Escreve o nome.'; $('eName').classList.add('on'); return; }
   var other=personByName(name);
   if(other&&other.id!==p.id){ $('eName').textContent='Já existe outra pessoa com esse nome.'; $('eName').classList.add('on'); return; }
   if(email&&!validEmail(email)){ $('eEmail').classList.add('on'); return; }
   var btn=$('savePerson'), pid=p.id; busy(btn,true);
-  mut(sb.from('people').update({name:name,family:fam,email:email||null}).eq('id',pid)).then(function(){
-    p.name=name; p.family=fam; p.email=email; saveCache(); hide(); render();
+  var upd={name:name,email:email||null}; if(cat){ upd.category=cat; upd.family=famOf(cat); }
+  mut(sb.from('people').update(upd).eq('id',pid)).then(function(){
+    p.name=name; p.email=email; if(cat){ p.category=cat; p.family=famOf(cat); } saveCache(); hide(); render();
     toast(email&&me&&email===low(me.email)? 'Guardado. És tu: deixas de ver esta pessoa na lista.' : 'Alterações guardadas.');
     if(email) refetchSoon();
   }).catch(fail).then(function(){ busy(btn,false); });
@@ -310,21 +321,28 @@ $('list').addEventListener('click',function(e){
   else if(t.dataset.edit) openGift(t.dataset.edit);
   else if(t.dataset.add) openGift(null,t.dataset.add);
   else if(t.dataset.person) openPerson(t.dataset.person);
+  else if(t.dataset.cat&&t.dataset.pid) quickCat(t.dataset.pid,t.dataset.cat,t);
   else if(t.dataset.up) movePerson(t.dataset.up,-1);
   else if(t.dataset.down) movePerson(t.dataset.down,1);
 });
 function setFilter(f){ filter=f; pref('filter',f); render(); }
+function quickCat(pid,cat,btn){
+  var p=person(pid); if(!p) return; busy(btn,true);
+  mut(sb.from('people').update({category:cat,family:famOf(cat)}).eq('id',pid)).then(function(){
+    p.category=cat; p.family=famOf(cat); saveCache(); render(); toast(p.name+' foi para '+cat+'.');
+  }).catch(fail).then(function(){ busy(btn,false); });
+}
 
 /* ordenar pessoas */
 function startOrdering(){ hide(); ordering=true; render(); window.scrollTo({top:0}); }
 function stopOrdering(){ ordering=false; flushOrder(); render(); }
 function movePerson(pid,dir){
   var p=person(pid); if(!p) return;
-  var list=people().filter(function(x){return x.family===p.family}).sort(byOrder);
+  var list=people().filter(function(x){return catOf(x)===catOf(p)}).sort(byOrder);
   var i=list.indexOf(p), j=i+dir; if(i<0||j<0||j>=list.length) return;
   list.splice(i,1); list.splice(j,0,p);
-  var other=people().filter(function(x){return x.family!==p.family}).sort(byOrder);
-  order=(p.family? list.concat(other) : other.concat(list)).map(function(x){return x.id});
+  var all=[]; [null].concat(CATS).forEach(function(c){ all=all.concat(c===catOf(p)? list : people().filter(function(x){return catOf(x)===c}).sort(byOrder)); });
+  order=all.map(function(x){return x.id});
   orderDirty=true; saveCache(); render();
   var btn=document.querySelector('.mv[data-'+(dir<0?'up':'down')+'="'+pid+'"]');
   if(btn&&!btn.disabled) btn.focus(); else { var o=document.querySelector('.mv[data-'+(dir<0?'down':'up')+'="'+pid+'"]'); if(o) o.focus(); }
@@ -363,7 +381,7 @@ function stamp(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')
 $('expBtn').addEventListener('click',function(){
   var ppl=people(), ids={}; ppl.forEach(function(p){ids[p.id]=1});
   var data=JSON.stringify({app:'presentes',v:3,exported:new Date().toISOString(),
-    people:ppl.map(function(p){return {id:p.id,name:p.name,family:p.family}}),
+    people:ppl.map(function(p){return {id:p.id,name:p.name,category:catOf(p),family:p.family}}),
     items:S.items.filter(function(i){return ids[i.pid]}).map(function(i){return {id:i.id,pid:i.pid,gift:i.gift,price:i.price,bought:i.bought}})},null,2);
   var name='presentes-'+stamp()+'.json';
   var blob=new Blob([data],{type:'application/json'});
@@ -383,11 +401,11 @@ function parseImport(d){
   if(!d||typeof d!=='object') return null;
   var src=Array.isArray(d.people)? d.people : [], items=Array.isArray(d.items)? d.items : (Array.isArray(d)? d : []);
   var byId={}, out=[], byKey={};
-  function getP(name,fam){ name=tidy(name).slice(0,80); if(!name) return null; var k=key(name); if(!byKey[k]){ byKey[k]={name:name,family:fam===undefined||fam===null? true : !!fam,gifts:[]}; out.push(byKey[k]); } return byKey[k]; }
-  src.forEach(function(p){ if(p&&typeof p==='object'){ var x=getP(p.name,p.family); if(x&&p.id!=null) byId[String(p.id)]=x; } });
+  function getP(name,cat){ name=tidy(name).slice(0,80); if(!name) return null; var k=key(name); if(!byKey[k]){ byKey[k]={name:name,category:CATS.indexOf(cat)>-1? cat : null,gifts:[]}; out.push(byKey[k]); } return byKey[k]; }
+  src.forEach(function(p){ if(p&&typeof p==='object'){ var x=getP(p.name,p.category); if(x&&p.id!=null) byId[String(p.id)]=x; } });
   items.forEach(function(i){
     if(!i||typeof i!=='object') return;
-    var p=(i.pid!=null&&byId[String(i.pid)]) || (i.person!=null? getP(i.person,i.family) : null); if(!p) return;
+    var p=(i.pid!=null&&byId[String(i.pid)]) || (i.person!=null? getP(i.person,i.category) : null); if(!p) return;
     var gift=tidy(i.gift).slice(0,140); if(!gift) return;
     var pr=(i.price===null||i.price===undefined||i.price==='')? null : Number(i.price); if(pr!==null&&!(isFinite(pr)&&pr>=0)) pr=null;
     p.gifts.push({gift:gift,price:pr===null?null:Math.round(pr*100)/100,bought:!!i.bought});
@@ -417,7 +435,7 @@ $('impYes').addEventListener('click',function(){
   list.reduce(function(chain,ip){
     return chain.then(function(){
       var ex=personByName(ip.name);
-      var step=ex? Promise.resolve(ex) : mut(sb.from('people').insert({name:ip.name,family:ip.family}).select('id,name,family,email').single()).then(function(r){ var p=mapP(r); S.people.push(p); np++; return p; });
+      var step=ex? Promise.resolve(ex) : mut(sb.from('people').insert({name:ip.name,category:ip.category,family:famOf(ip.category)}).select('id,name,family,category,email').single()).then(function(r){ var p=mapP(r); S.people.push(p); np++; return p; });
       return step.then(function(p){
         if(!ip.gifts.length) return;
         return mut(sb.from('gifts').insert(ip.gifts.map(function(g){return {person_id:p.id,gift:g.gift,price:g.price,bought:g.bought,added_by:myName||null}}))).then(function(){ ngi+=ip.gifts.length; });
@@ -534,7 +552,7 @@ window.addEventListener('offline',function(){ setOffline(true); });
 
 /* ---------- start ---------- */
 filter=['all','todo','done','none'].indexOf(getPref('filter'))>-1? getPref('filter') : 'all';
-lastFam=getPref('fam')!=='0';
+lastCat=CATS.indexOf(getPref('cat'))>-1? getPref('cat') : null;
 function boot(){
   if(!window.CFG||CFG.url.indexOf('__')===0||!window.supabase){ showAuth('setup'); return; }
   sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'presentes-auth'}});
