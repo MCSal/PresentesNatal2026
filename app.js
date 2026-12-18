@@ -5,6 +5,7 @@ var sb=null, me=null, myName='', S={people:[],items:[]};
 var filter='all', lastFam=true;
 var editingId=null, editingPid=null, pendingImport=null, openSheet=null;
 var authMode='in', recovering=false, chan=null, loadedOnce=false;
+var ordering=false, order=[], orderTimer=null, orderDirty=false;
 
 /* ---------- helpers ---------- */
 var fmt=new Intl.NumberFormat('pt-PT',{style:'currency',currency:'EUR'});
@@ -25,6 +26,14 @@ function parsePrice(s){
 }
 function priceInput(n){return n===null||n===undefined? '' : n.toFixed(2).replace('.',',').replace(/,00$/,'')}
 function byName(a,b){return a.name.localeCompare(b.name,'pt-PT',{sensitivity:'base'})}
+/* ordem escolhida por cada pessoa (guardada na sua conta); quem não tem lugar fica no fim, por nome */
+function byOrder(a,b){
+  var ia=order.indexOf(a.id), ib=order.indexOf(b.id);
+  if(ia>-1&&ib>-1) return ia-ib;
+  if(ia>-1) return -1; if(ib>-1) return 1;
+  return byName(a,b);
+}
+function metaOrder(u){ var o=u&&u.user_metadata&&u.user_metadata.order; return Array.isArray(o)? o.filter(function(x){return typeof x==='string'}) : null; }
 function isSelf(p){return !!(me&&p.email&&low(p.email)===low(me.email))}
 function people(){return S.people.filter(function(p){return !isSelf(p)})}
 function person(id){return S.people.find(function(p){return p.id===id})||null}
@@ -46,8 +55,8 @@ function run(q){return Promise.resolve(q).then(function(r){ if(r&&r.error) throw
 var gen=0;
 function mut(q){ gen++; return run(q).then(function(d){ gen++; return d; },function(e){ gen++; throw e; }); }
 function cacheKey(){return 'presentes.cache.'+(me?me.id:'')}
-function saveCache(){try{localStorage.setItem(cacheKey(),JSON.stringify({people:S.people,items:S.items,name:myName}))}catch(e){}}
-function loadCache(){try{var c=JSON.parse(localStorage.getItem(cacheKey())||'null'); if(c&&Array.isArray(c.people)&&Array.isArray(c.items)){S={people:c.people,items:c.items}; if(c.name) myName=c.name; return true;}}catch(e){} return false}
+function saveCache(){try{localStorage.setItem(cacheKey(),JSON.stringify({people:S.people,items:S.items,name:myName,order:order}))}catch(e){}}
+function loadCache(){try{var c=JSON.parse(localStorage.getItem(cacheKey())||'null'); if(c&&Array.isArray(c.people)&&Array.isArray(c.items)){S={people:c.people,items:c.items}; if(c.name) myName=c.name; if(Array.isArray(c.order)&&!order.length) order=c.order; return true;}}catch(e){} return false}
 function fetchAll(){
   var g=gen;
   return Promise.all([
@@ -105,13 +114,15 @@ function render(){
   $('cNone').textContent=noGift.length;
   $('fNone').classList.toggle('warn',noGift.length>0);
   document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===filter))});
+  document.body.classList.toggle('ordering',ordering); $('orderBar').hidden=!ordering;
 
   var html='';
   [{fam:true,label:'Família'},{fam:false,label:'Não família'}].forEach(function(sec){
-    var list=ppl.filter(function(p){return p.family===sec.fam}).sort(byName);
+    var list=ppl.filter(function(p){return p.family===sec.fam}).sort(byOrder);
     var cards='', nShown=0;
     list.forEach(function(p){
       var g=giftsOf(p.id), shown;
+      if(ordering){ cards+=ordCard(p,g,nShown,list.length); nShown++; return; }
       if(filter==='none'){ if(g.length) return; shown=[]; }
       else if(filter==='todo'){ shown=g.filter(function(i){return !i.bought}); if(!shown.length) return; }
       else if(filter==='done'){ shown=g.filter(function(i){return i.bought}); if(!shown.length) return; }
@@ -120,7 +131,7 @@ function render(){
     });
     if(cards){
       var secGifts=[]; list.forEach(function(p){secGifts=secGifts.concat(giftsOf(p.id))});
-      var meta=filter==='none'? plural(nShown,'pessoa','pessoas')+' sem presente' : plural(list.length,'pessoa','pessoas')+' · '+money(sum(secGifts));
+      var meta=(filter==='none'&&!ordering)? plural(nShown,'pessoa','pessoas')+' sem presente' : plural(list.length,'pessoa','pessoas')+' · '+money(sum(secGifts));
       html+='<div class="sec"><b>'+sec.label+'</b><span class="num">'+meta+'</span></div>'+cards;
     }
   });
@@ -133,6 +144,14 @@ function render(){
   }
   $('list').innerHTML=html;
   $('people').innerHTML=ppl.slice().sort(byName).map(function(p){return '<option value="'+esc(p.name)+'">'}).join('');
+}
+var UP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+var DOWN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function ordCard(p,g,i,n){
+  var meta=g.length? plural(g.length,'presente','presentes')+' · '+money(sum(g)) : 'Ainda sem presente';
+  return '<section class="person ord"><div class="ph"><div class="pinfo"><span class="pn serif">'+esc(p.name)+'</span><span class="pm num">'+meta+'</span></div>'
+    +'<div class="arrows"><button class="mv" data-up="'+esc(p.id)+'" aria-label="Subir '+esc(p.name)+'"'+(i===0?' disabled':'')+'>'+UP+'</button>'
+    +'<button class="mv" data-down="'+esc(p.id)+'" aria-label="Descer '+esc(p.name)+'"'+(i===n-1?' disabled':'')+'>'+DOWN+'</button></div></div></section>';
 }
 function card(p,g,shown){
   var gb=g.filter(function(i){return i.bought}).length;
@@ -291,8 +310,39 @@ $('list').addEventListener('click',function(e){
   else if(t.dataset.edit) openGift(t.dataset.edit);
   else if(t.dataset.add) openGift(null,t.dataset.add);
   else if(t.dataset.person) openPerson(t.dataset.person);
+  else if(t.dataset.up) movePerson(t.dataset.up,-1);
+  else if(t.dataset.down) movePerson(t.dataset.down,1);
 });
 function setFilter(f){ filter=f; pref('filter',f); render(); }
+
+/* ordenar pessoas */
+function startOrdering(){ hide(); ordering=true; render(); window.scrollTo({top:0}); }
+function stopOrdering(){ ordering=false; flushOrder(); render(); }
+function movePerson(pid,dir){
+  var p=person(pid); if(!p) return;
+  var list=people().filter(function(x){return x.family===p.family}).sort(byOrder);
+  var i=list.indexOf(p), j=i+dir; if(i<0||j<0||j>=list.length) return;
+  list.splice(i,1); list.splice(j,0,p);
+  var other=people().filter(function(x){return x.family!==p.family}).sort(byOrder);
+  order=(p.family? list.concat(other) : other.concat(list)).map(function(x){return x.id});
+  orderDirty=true; saveCache(); render();
+  var btn=document.querySelector('.mv[data-'+(dir<0?'up':'down')+'="'+pid+'"]');
+  if(btn&&!btn.disabled) btn.focus(); else { var o=document.querySelector('.mv[data-'+(dir<0?'down':'up')+'="'+pid+'"]'); if(o) o.focus(); }
+  if(btn&&btn.scrollIntoView) btn.scrollIntoView({block:'nearest'});
+  clearTimeout(orderTimer); orderTimer=setTimeout(flushOrder,900);
+}
+function flushOrder(){
+  clearTimeout(orderTimer); if(!orderDirty||!sb||!me) return;
+  orderDirty=false; var keep=order.slice();
+  sb.auth.updateUser({data:{order:keep}}).then(function(r){
+    if(r&&r.error) throw r.error;
+    if(r&&r.data&&r.data.user) me=r.data.user;
+  }).catch(function(e){ orderDirty=true; toast(isNet(e)? 'Sem rede. A ordem fica guardada neste aparelho e vai para a conta quando houver ligação.' : 'Não foi possível guardar a ordem. Tenta outra vez.'); });
+}
+$('orderBtn').addEventListener('click',function(){ if(ordering) stopOrdering(); else startOrdering(); });
+$('orderDone').addEventListener('click',stopOrdering);
+window.addEventListener('pagehide',flushOrder);
+document.addEventListener('visibilitychange',function(){ if(document.hidden) flushOrder(); });
 document.querySelectorAll('.seg button').forEach(function(b){ b.addEventListener('click',function(){ setFilter(b.dataset.f); }); });
 $('noGift').addEventListener('click',function(){
   if(this.classList.contains('ok')) return;
@@ -444,14 +494,22 @@ $('authForm').addEventListener('submit',function(e){
 });
 function signOut(){
   if(chan){ try{sb.removeChannel(chan)}catch(e){} chan=null; }
-  var id=me&&me.id; me=null; myName=''; S={people:[],items:[]}; loadedOnce=false;
+  var id=me&&me.id; me=null; myName=''; S={people:[],items:[]}; loadedOnce=false; order=[]; ordering=false; orderDirty=false;
   try{ if(id) localStorage.removeItem('presentes.cache.'+id); }catch(e){}
   sb.auth.signOut().catch(function(){}).then(function(){ showAuth('in'); });
 }
 function enter(user){
   if(!user) { showAuth('in'); return; }
   me=user; loadedOnce=false;
+  var mo=metaOrder(user); order=mo||[];
   var cached=loadCache();
+  /* a ordem mais recente da conta (pode ter sido mudada noutro aparelho) */
+  if(sb.auth.getUser) sb.auth.getUser().then(function(r){
+    var u=r&&r.data&&r.data.user; if(!u||!me||u.id!==me.id) return;
+    me=u; var o=metaOrder(u);
+    if(orderDirty){ flushOrder(); return; }
+    if(o){ order=o; saveCache(); render(); }
+  }).catch(function(){});
   $('auth').hidden=true; $('app').hidden=false; render();
   return run(sb.from('members').select('email,name')).then(function(rows){
     var mine=(rows||[]).find(function(m){return low(m.email)===low(user.email)});
@@ -471,7 +529,7 @@ function subscribe(){
     .subscribe();
 }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) refetchSoon(); });
-window.addEventListener('online',refetchSoon);
+window.addEventListener('online',function(){ refetchSoon(); if(orderDirty) flushOrder(); });
 window.addEventListener('offline',function(){ setOffline(true); });
 
 /* ---------- start ---------- */

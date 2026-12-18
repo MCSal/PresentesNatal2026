@@ -171,6 +171,18 @@ main{padding:0 0 calc(110px + env(safe-area-inset-bottom));max-width:640px;margi
 #aErr{margin:-4px 0 12px;font-size:14px}
 .who{font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}
 .offline{margin-top:8px;font-size:13px;color:var(--muted);text-align:center}
+.tools{display:flex;gap:8px;flex:none}
+.orderbar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--gold);border-radius:14px;padding:10px 10px 10px 14px}
+.orderbar span{flex:1;min-width:0;font-size:14px}
+.orderbar .btn{flex:none;height:42px;padding:0 16px}
+body.ordering .seg,body.ordering .fab,body.ordering #noGift{display:none!important}
+.person.ord .ph{padding:8px 8px 8px 16px}
+.pinfo{flex:1;min-width:0}
+.arrows{display:flex;gap:6px;flex:none}
+.mv{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-strong);background:var(--field);color:var(--accent);display:grid;place-items:center}
+.mv svg{width:20px;height:20px}
+.mv:disabled{opacity:.3}
+.mv:focus-visible{outline:2px solid var(--green-2);outline-offset:2px}
 .by{display:block;font-size:12px;color:var(--muted);margin-top:2px;text-decoration:none}
 .btn:disabled{opacity:.55}
 .sheet .h{font-size:13px;color:var(--muted);margin:-6px 0 14px}
@@ -211,9 +223,14 @@ main{padding:0 0 calc(110px + env(safe-area-inset-bottom));max-width:640px;margi
       <div class="eyebrow" id="year">Natal</div>
       <h1 class="serif">Presentes</h1>
     </div>
+    <div class="tools">
+    <button class="icon-btn" id="orderBtn" aria-label="Ordenar pessoas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M4 8l4-4 4 4M16 20V4M20 16l-4 4-4-4"/></svg>
+    </button>
     <button class="icon-btn" id="openSettings" aria-label="Definições e conta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
+    </div>
   </div>
   <div class="total">
     <div class="k">Total dos presentes</div>
@@ -234,6 +251,10 @@ main{padding:0 0 calc(110px + env(safe-area-inset-bottom));max-width:640px;margi
     <button data-f="todo" aria-pressed="false"><span class="fl">Por comprar</span><span class="c" id="cTodo">0</span></button>
     <button data-f="done" aria-pressed="false"><span class="fl">Comprados</span><span class="c" id="cDone">0</span></button>
     <button data-f="none" aria-pressed="false" id="fNone"><span class="fl">Sem presente</span><span class="c" id="cNone">0</span></button>
+  </div>
+  <div class="orderbar" id="orderBar" hidden>
+    <span>Usa as setas para pôr as pessoas pela ordem que quiseres.</span>
+    <button class="btn primary" id="orderDone">Concluir</button>
   </div>
   <div class="offline" id="offline" hidden>Sem rede. Estás a ver a última lista guardada.</div>
 </nav>
